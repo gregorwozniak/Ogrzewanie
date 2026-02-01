@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Viewport: blokada zoomu dla wrażenia aplikacji natywnej -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050505">
+  <title>MOJA INSTALACJA 🔥 PUMP ASSISTANT GW</title>
+
+  <!-- MANIFEST PWA (Opcjonalny - ikona na pulpit) -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Pump Assistant GW","short_name":"PumpGW","display":"standalone","background_color":"#050505","theme_color":"#050505","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/2921/2921226.png","sizes":"192x192","type":"image/png"}]}' />
+
+  <!-- Biblioteki -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* --- STYLIZACJA (QHD+ & Mobile Ready) --- */
+    :root {
+      --bg-body: #050505;
+      --surface: #141414;
+      --panel-item: #1f1f1f;
+      --primary: #cba6f7;   /* Fioletowy */
+      --secondary: #64ffda; /* Turkusowy */
+      --error: #ff8a80;     /* Czerwony */
+      --warn: #ffd740;      /* Żółty */
+      --text-main: #ffffff;
+      --text-dim: #b0b0b0;
+      --border: #333333;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    /* LEWY PANEL (PC) / GÓRNY PANEL (MOBILE) */
+    .sidebar {
+      width: 480px; min-width: 480px;
+      background-color: var(--surface);
+      display: flex; flex-direction: column; z-index: 20;
+      box-shadow: 10px 0 40px rgba(0,0,0,0.7);
+      border-right: 1px solid #2a2a2a;
+      transition: width 0.3s;
+      height: 100%;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px; background: #0a0a0a; display: flex;
+      justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+      gap: 10px; flex-shrink: 0;
+    }
+
+    .logo {
+      font-size: 14px;
+      font-weight: 900; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    #clock {
+        font-family: 'Inter', monospace; color: var(--text-dim);
+        font-size: 11px; font-weight: 600;
+        white-space: nowrap; text-align: right;
+    }
+
+    /* Przewijana zawartość panelu */
+    .content {
+      padding: 20px 25px;
+      overflow-y: auto;
+      flex: 1;
+      scrollbar-width: thin; scrollbar-color: #444 var(--surface);
+    }
+
+    h3 {
+      font-size: 11px; color: var(--secondary); letter-spacing: 1px;
+      margin: 24px 0 10px; text-transform: uppercase; font-weight: 800; opacity: 0.9;
+      border-left: 3px solid var(--secondary); padding-left: 10px;
+    }
+
+    /* --- NOWE INPUTY Z PRZYCISKAMI (STEPPER) --- */
+    .input-row { display: flex; gap: 15px; margin-bottom: 15px; }
+
+    .input-box {
+      background: var(--panel-item);
+      padding: 10px 12px;
+      border-radius: 8px;
+      flex: 1;
+      border: 1px solid #3a3a3a;
+      position: relative;
+      transition: 0.2s;
+    }
+
+    .input-box label {
+      display: block; font-size: 10px; color: var(--text-dim); margin-bottom: 6px;
+      text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;
+    }
+
+    .stepper-wrapper {
+        display: flex;
+        align-items: center;
+        background: #0f0f0f;
+        border-radius: 6px;
+        border: 1px solid #333;
+        height: 44px; /* Wysokość pod palec */
+        overflow: hidden;
+    }
+
+    .stepper-wrapper:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .stepper-btn {
+        width: 44px;
+        height: 100%;
+        background: #1a1a1a;
+        border: none;
+        color: var(--text-dim);
+        font-size: 20px;
+        font-weight: 400;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.1s, color 0.1s;
+    }
+    .stepper-btn:active { background: #333; color: #fff; }
+    .stepper-btn.minus { border-right: 1px solid #333; }
+    .stepper-btn.minus:active { color: var(--error); }
+    .stepper-btn.plus { border-left: 1px solid #333; }
+    .stepper-btn.plus:active { color: var(--secondary); }
+
+    .input-box input {
+        flex: 1;
+        border: none; background: transparent;
+        color: #ffffff !important;
+        font-weight: 700; text-align: center; font-size: 20px;
+        font-family: 'Inter', monospace; cursor: pointer; outline: none;
+        width: 100%; height: 100%;
+        -moz-appearance: textfield;
+    }
+    .input-box input::-webkit-outer-spin-button,
+    .input-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .target-val {
+        position: absolute; top: 8px; right: 10px;
+        font-size: 11px; color: var(--primary); font-weight: 700;
+        background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;
+    }
+
+    /* WYNIKI I POMPY */
+    .score-area, .pump-area { display: flex; gap: 12px; margin-top: 20px; }
+
+    .score-card {
+      flex: 1; background: #1a1a1a; padding: 12px; border-radius: 8px;
+      text-align: center; border: 1px solid #333;
+    }
+    .score-num { font-size: 22px; font-weight: 800; display: block; letter-spacing: -0.5px; }
+    .score-sub { font-size: 10px; color: var(--text-dim); display: block; margin-top: 6px; text-transform: uppercase; font-weight: 600; }
+
+    .pump-card {
+        flex: 1; background: #151515; padding: 12px; border-radius: 8px;
+        text-align: center; border: 1px solid #333; transition: 0.3s;
+        display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .pump-title { font-size: 10px; color: #888; text-transform: uppercase; font-weight: 700; display: block; margin-bottom: 8px; }
+    .pump-status { font-size: 12px; font-weight: 700; color: #fff; display: block; line-height: 1.4; white-space: pre-line; }
+    .pump-icon { font-size: 20px; margin-bottom: 5px; display: block; }
+
+    /* DIAGNOSTYKA */
+    #diagnosisList { display: flex; flex-direction: column; gap: 10px; margin-top: 25px; margin-bottom: 25px;}
+    .diag-item {
+      padding: 12px; border-radius: 6px; font-size: 12px; line-height: 1.5;
+      display: flex; gap: 12px; align-items: flex-start; border: 1px solid transparent;
+    }
+    .diag-crit { background: rgba(207, 102, 121, 0.08); border-color: rgba(207, 102, 121, 0.3); color: #ffbdc5; }
+    .diag-warn { background: rgba(255, 183, 77, 0.08); border-color: rgba(255, 183, 77, 0.3); color: #ffecb3; }
+    .diag-ok { background: rgba(100, 255, 218, 0.08); border-color: rgba(100, 255, 218, 0.3); color: #ccffee; }
+    .diag-info { background: rgba(187, 134, 252, 0.08); border-color: rgba(187, 134, 252, 0.3); color: #ead1ff; }
+
+    /* PRZYCISKI */
+    .btn-row { display: flex; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #2a2a2a; }
+    .btn {
+      flex: 1; padding: 14px; border: none; border-radius: 8px; cursor: pointer;
+      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 6px;
+      min-height: 48px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-add { background: var(--secondary); color: #000; box-shadow: 0 4px 10px rgba(100, 255, 218, 0.2); }
+    .btn-save { background: #333; color: #fff; border: 1px solid #444; }
+    .btn-del { background: transparent; color: var(--error); border: 1px solid var(--error); }
+
+    /* TABELA I WYKRES */
+    .table-wrap { max-height: 120px; overflow-y: auto; background: #0f0f0f; border-radius: 6px; border: 1px solid #333; margin-top: 15px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; color: #ccc; }
+    th { background: #1a1a1a; position: sticky; top: 0; padding: 10px; font-weight: 700; color: #fff; border-bottom: 1px solid #333; }
+    td { padding: 10px; text-align: center; border-bottom: 1px solid #222; font-family: monospace; }
+
+    .chart-container { background: #131313; padding: 10px; border-radius: 8px; border: 1px solid #333; margin-bottom: 40px; height: 200px; position: relative; }
+
+    /* PRAWY PANEL (WIZUALIZACJA) */
+    .main-view {
+      flex: 1;
+      display: flex; justify-content: center; align-items: center;
+      background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
+      position: relative;
+    }
+    svg { width: 100%; height: 100%; max-width: 1600px; filter: drop-shadow(0 0 50px rgba(0,0,0,0.8)); }
+
+    /* SVG Elements */
+    .sensor-box { fill: #000; stroke: #888; stroke-width: 2; rx: 4; }
+    .sensor-txt { font-family: 'Inter', monospace; font-size: 17px; fill: #fff; font-weight: 700; text-anchor: middle; text-shadow: 0 2px 4px rgba(0,0,0,1); }
+    .sensor-label { font-size: 11px; fill: #ccc; text-anchor: middle; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,1); letter-spacing: 0.5px; }
+    .pump-svg { cursor: pointer; transition: fill 0.3s; }
+
+    /* MEDIA QUERIES */
+    @media (max-width: 1024px) {
+        body { flex-direction: column; overflow-y: auto; height: auto; }
+        .sidebar { width: 100%; min-width: 0; height: auto; border-right: none; border-bottom: 2px solid #333; box-shadow: none; order: 1; }
+        .content { height: auto; padding-bottom: 30px; }
+        .main-view { height: 60vh; min-height: 400px; order: 2; border-top: 1px solid #333; }
+        .logo { font-size: 13px; }
+        .input-box input { font-size: 18px; }
+        .btn { padding: 16px; font-size: 13px; }
+        .stepper-btn { width: 50px; font-size: 22px; } /* Większe przyciski na mobile */
+    }
+
+    /* ANIMACJE */
+    .fire-anim { animation: flamePulse 2s infinite alternate ease-in-out; transform-box: fill-box; transform-origin: center bottom; }
+    @keyframes flamePulse { 0% { transform: scale(1); opacity: 0.9; filter: blur(6px); } 50% { transform: scale(1.1); opacity: 1; filter: blur(4px); } 100% { transform: scale(1.05); opacity: 0.8; filter: blur(7px); } }
+
+    .pump-spin { animation: spin 1.5s linear infinite; transform-box: fill-box; transform-origin: center; }
+    .pump-spin-slow { animation: spin 2.5s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .flow-dash { stroke-dasharray: 4 8; animation: flowMove 1s linear infinite; }
+    @keyframes flowMove { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -12; } }
+
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">MOJA INSTALACJA 🔥 PUMP ASSISTANT GW</div>
+      <div id="clock">--.--.---- --:--</div>
+    </div>
+
+    <div class="content">
+
+      <h3>1. Warunki Otoczenia</h3>
+      <div class="input-row">
+        <div class="input-box">
+          <label>Zewnątrz</label>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inOut', -0.5)">-</button>
+            <input type="text" inputmode="decimal" id="inOut" value="-2.5" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inOut', 0.5)">+</button>
+          </div>
+        </div>
+        <div class="input-box">
+          <label>Salon</label><span class="target-val">Cel: 21.0</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inRoom', -0.1)">-</button>
+            <input type="text" inputmode="decimal" id="inRoom" value="19.4" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inRoom', 0.1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>2. Hydraulika C.O.</h3>
+      <div class="input-row">
+        <div class="input-box" style="border-left: 3px solid var(--secondary);">
+          <label>T2 Zasilanie</label><span id="tgRad" class="target-val">--</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inT2', -0.5)">-</button>
+            <input type="text" inputmode="decimal" id="inT2" value="45.5" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inT2', 0.5)">+</button>
+          </div>
+        </div>
+        <div class="input-box" style="border-left: 3px solid #888;">
+          <label>T3 Powrót</label><span id="tgRet" class="target-val">--</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inT3', -0.5)">-</button>
+            <input type="text" inputmode="decimal" id="inT3" value="38.0" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inT3', 0.5)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>3. Źródło Ciepła (Kocioł)</h3>
+      <div class="input-row">
+        <div class="input-box" style="border-left: 3px solid var(--error);">
+          <label>T1 Piec</label><span class="target-val">Max: 85</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inT1', -1.0)">-</button>
+            <input type="text" inputmode="decimal" id="inT1" value="72.0" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inT1', 1.0)">+</button>
+          </div>
+        </div>
+        <div class="input-box" style="border-left: 3px solid var(--primary);">
+          <label>T4 Wlot</label><span class="target-val">Min: 50</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inT4', -1.0)">-</button>
+            <input type="text" inputmode="decimal" id="inT4" value="49.0" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inT4', 1.0)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>4. Odbiornik (Grzejnik)</h3>
+      <div class="input-row">
+        <div class="input-box" style="border: 1px dashed #666;">
+          <label>Temp. Grzejnika</label><span class="target-val" style="color:#aaa">Manual</span>
+          <div class="stepper-wrapper">
+            <button class="stepper-btn minus" onclick="adjustVal('inRadSurf', -1.0)">-</button>
+            <input type="text" inputmode="decimal" id="inRadSurf" value="35.0" onchange="calc()">
+            <button class="stepper-btn plus" onclick="adjustVal('inRadSurf', 1.0)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-area">
+        <div class="score-card">
+          <span class="score-num" id="resBilans" style="color:var(--secondary)">--%</span>
+          <span class="score-sub">Efektywność</span>
+        </div>
+        <div class="score-card">
+          <span class="score-num" id="resPiec" style="color:var(--warn)">--%</span>
+          <span class="score-sub">Moc Kotła</span>
+        </div>
+        <div class="score-card">
+          <span class="score-num" id="resDelta" style="color:#fff">--</span>
+          <span class="score-sub">Delta T</span>
+        </div>
+      </div>
+
+      <h3>ASYSTENT POMP (ZALECENIA)</h3>
+      <div class="pump-area">
+          <div class="pump-card" id="cardPumpCO">
+              <span class="pump-title">Pompa C.O. (Obiegowa)</span>
+              <span class="pump-icon">🏠</span>
+              <span class="pump-status" id="txtPumpCO">--</span>
+          </div>
+          <div class="pump-card" id="cardPumpK">
+              <span class="pump-title">Pompa Kotłowa (Ładująca)</span>
+              <span class="pump-icon">🔥</span>
+              <span class="pump-status" id="txtPumpK">--</span>
+          </div>
+      </div>
+
+      <h3>DIAGNOSTYKA OGÓLNA</h3>
+      <div id="diagnosisList"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-add" onclick="addLog()">+ Loguj</button>
+        <button class="btn btn-save" onclick="saveCSV()">Zapisz CSV</button>
+        <button class="btn btn-del" onclick="clearLog()">Kasuj</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="logTable">
+          <thead><tr><th>Data/Czas</th><th>Zew</th><th>Grz</th><th>Piec</th><th>%</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:20px;">HISTORIA TEMPERATUR</h3>
+      <div class="chart-container">
+          <canvas id="myChart"></canvas>
+          <div id="chartError" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:#666; font-size:12px;">Wykres niedostępny (Offline)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="main-view">
+    <svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+      <defs>
+          <linearGradient id="gradBoiler" x1="0" y1="0" x2="0" y2="1">
+             <stop id="bk1" offset="0%" stop-color="#f00"/>
+             <stop id="bk2" offset="100%" stop-color="#00f"/>
+          </linearGradient>
+          <radialGradient id="fireGrad">
+              <stop offset="10%" stop-color="#ffff00" />
+              <stop offset="60%" stop-color="#ff4400" />
+              <stop offset="100%" stop-color="#222" />
+          </radialGradient>
+      </defs>
+
+      <!-- RURY -->
+      <g stroke="#1a1a1a" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 400 250 L 400 140 L 300 140 L 300 290" />
+          <path d="M 300 290 L 200 290 L 200 400" />
+          <path d="M 170 560 L 400 560 L 500 560" />
+          <path d="M 500 250 L 500 140 L 660 140 L 660 520 L 500 520 L 500 560" />
+          <path d="M 350 140 L 350 80" />
+          <path d="M 300 560 L 300 315" />
+      </g>
+
+      <g fill="none" stroke="#555" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" style="transition: stroke 0.4s">
+          <path id="pT1_Top" d="M 400 250 L 400 140 L 300 140" />
+          <path id="pByp" d="M 500 250 L 500 140 L 660 140 L 660 520" />
+          <path id="pTank" d="M 350 140 L 350 80" />
+          <path id="pPreMix" d="M 300 140 L 300 290" />
+          <path id="pT2" d="M 300 290 L 200 290 L 200 400" />
+          <path id="pT3" d="M 170 560 L 500 560" />
+          <path id="pT4" d="M 660 520 L 500 520 L 500 560" />
+          <path id="pMixLine" d="M 300 560 L 300 315" class="flow-dash" stroke-dasharray="4 8" />
+      </g>
+
+      <!-- Elementy -->
+      <g transform="translate(300, 40)">
+          <rect x="0" y="0" width="100" height="40" fill="#222" stroke="#666" stroke-width="2"/>
+          <rect id="tankWater" x="2" y="30" width="96" height="8" fill="#03DAC6" opacity="0.8" style="transition:all 0.5s"/>
+          <text x="50" y="25" font-size="11" fill="#fff" text-anchor="middle" font-weight="800" font-family="Inter" style="text-shadow:0 2px 2px #000">NACZYNIE</text>
+      </g>
+      <g transform="translate(380, 250)">
+          <rect id="boilerBody" x="0" y="0" width="200" height="310" rx="15" fill="url(#gradBoiler)" stroke="#666" stroke-width="3" />
+          <rect x="50" y="230" width="100" height="60" fill="#000" rx="5" />
+          <circle cx="100" cy="260" r="25" fill="url(#fireGrad)" class="fire-anim" style="mix-blend-mode:screen;"/>
+          <text id="boilerDisp" x="100" y="45" font-size="32" fill="#fff" text-anchor="middle" font-weight="900" font-family="Inter" style="text-shadow:0 2px 5px rgba(0,0,0,1)">--°C</text>
+      </g>
+
+      <!-- MIESZACZ 3D -->
+      <g transform="translate(275, 265)">
+          <rect x="0" y="0" width="50" height="50" rx="8" fill="#111" stroke="#555" stroke-width="2"/>
+          <circle cx="25" cy="25" r="4" fill="#000" stroke="#555"/>
+          <line id="valveArm" x1="25" y1="25" x2="25" y2="8" stroke="#FFB74D" stroke-width="4" stroke-linecap="round" />
+
+          <g transform="translate(25, -45)">
+             <rect x="-40" y="-15" width="80" height="30" class="sensor-box"/>
+             <text id="lblValve" y="5" class="sensor-txt">--%</text>
+             <text y="28" class="sensor-label">MIESZACZ 3D</text>
+          </g>
+      </g>
+
+      <!-- POMPY -->
+      <g transform="translate(200, 330)">
+          <circle id="svgPumpCO" r="25" fill="#111" stroke="#03DAC6" stroke-width="3" class="pump-svg"/>
+          <path d="M -10 -10 L 10 0 L -10 10 Z" fill="#03DAC6" class="pump-spin"/>
+          <text y="48" font-size="11" fill="#ccc" text-anchor="middle" font-family="Inter" font-weight="700">POMPA C.O.</text>
+      </g>
+      <g transform="translate(660, 330)">
+          <circle id="svgPumpK" r="25" fill="#111" stroke="#BB86FC" stroke-width="3" class="pump-svg"/>
+          <path d="M -10 -10 L 10 0 L -10 10 Z" fill="#BB86FC" class="pump-spin-slow"/>
+          <text y="48" font-size="11" fill="#ccc" text-anchor="middle" font-family="Inter" font-weight="700">P. KOTŁOWA</text>
+      </g>
+
+      <g transform="translate(100, 400)">
+          <rect x="0" y="0" width="140" height="160" fill="#222" stroke="#666" stroke-width="3" />
+          <rect id="radSlot1" x="10" y="20" width="120" height="120" fill="#333" rx="4" style="transition: fill 0.5s"/>
+          <text id="lblRadTemp" x="70" y="85" font-size="24" fill="#fff" text-anchor="middle" font-family="Inter" font-weight="900" style="text-shadow:0 2px 10px rgba(0,0,0,0.8)">--</text>
+          <text x="70" y="150" font-size="12" fill="#fff" text-anchor="middle" font-family="Inter" font-weight="800">GRZEJNIK</text>
+      </g>
+
+      <!-- SENSORY -->
+      <g transform="translate(480, 150)">
+         <line x1="0" y1="0" x2="0" y2="60" stroke="#666" stroke-dasharray="4 4"/>
+         <circle cx="0" cy="60" r="4" fill="#BB86FC"/>
+         <rect x="-35" y="-30" width="70" height="30" class="sensor-box"/>
+         <text id="lblT1" y="-10" class="sensor-txt">--</text>
+         <text y="-38" class="sensor-label">T1 PIEC</text>
+      </g>
+      <g transform="translate(160, 250)">
+         <line x1="0" y1="0" x2="40" y2="40" stroke="#666" stroke-dasharray="4 4"/>
+         <circle cx="40" cy="40" r="4" fill="#03DAC6"/>
+         <rect x="-35" y="-30" width="70" height="30" class="sensor-box"/>
+         <text id="lblT2" y="-10" class="sensor-txt">--</text>
+         <text y="-38" class="sensor-label">T2 ZASILANIE</text>
+      </g>
+
+      <g transform="translate(320, 610)">
+         <line x1="0" y1="0" x2="0" y2="-50" stroke="#666" stroke-dasharray="4 4"/>
+         <circle cx="0" cy="-50" r="4" fill="#03DAC6"/>
+         <rect x="-35" y="0" width="70" height="30" class="sensor-box"/>
+         <text id="lblT3" y="20" class="sensor-txt">--</text>
+         <text y="42" class="sensor-label">T3 POWRÓT</text>
+      </g>
+         <g transform="translate(620, 540)">
+         <line x1="0" y1="0" x2="0" y2="-20" stroke="#666" stroke-dasharray="4 4"/>
+         <circle cx="0" cy="-20" r="4" fill="#BB86FC"/>
+         <rect x="-35" y="0" width="70" height="30" class="sensor-box"/>
+         <text id="lblT4" y="20" class="sensor-txt">--</text>
+         <text y="42" class="sensor-label">T4 WLOT</text>
+      </g>
+
+      <g transform="translate(900, 50)">
+          <text id="lblOut" y="0" font-size="44" fill="#FFB74D" font-weight="900" text-anchor="end" font-family="Inter" style="text-shadow:0 0 10px rgba(255,183,77,0.3)">--°C</text>
+          <text y="20" font-size="13" fill="#aaa" text-anchor="end" font-family="Inter" font-weight="800">ZEWNĄTRZ</text>
+          <text id="lblRoom" y="80" font-size="44" fill="#fff" font-weight="900" text-anchor="end" font-family="Inter" style="text-shadow:0 0 10px rgba(255,255,255,0.3)">--</text>
+          <text y="100" font-size="13" fill="#aaa" text-anchor="end" font-family="Inter" font-weight="800">SALON</text>
+      </g>
+    </svg>
+  </div>
+
+<script>
+    // --- KONFIGURACJA ---
+    // Adres serwera API. Jeśli nie działa, aplikacja działa w trybie manualnym.
+    const SERVER_URL = "/api/data";
+
+    let chart; // Zmienna globalna dla wykresu
+
+    // Funkcja pobierająca dane
+    async function fetchSensorData() {
+        try {
+            const response = await fetch(SERVER_URL);
+            if (!response.ok) throw new Error("Status: " + response.status);
+
+            const data = await response.json();
+
+            // Aktualizacja inputów
+            for (const [key, value] of Object.entries(data)) {
+                const inputEl = document.getElementById(key);
+                if (inputEl && parseFloat(inputEl.value) !== value) {
+                    inputEl.value = value;
+                    inputEl.parentElement.style.borderColor = "var(--secondary)"; // Efekt mrugania ramki
+                    setTimeout(() => inputEl.parentElement.style.borderColor = "", 500);
+                }
+            }
+            // Przeliczenie po otrzymaniu danych
+            calc();
+        } catch (error) {
+           // Cicha obsługa błędu (tryb offline / manualny)
+            // Nie robimy nic, użytkownik używa przycisków
+        }
+    }
+
+    // Uruchomienie pobierania w pętli (co 3 sekundy)
+    setInterval(fetchSensorData, 3000);
+
+    // FUNKCJA OBSŁUGUJĄCA PRZYCISKI +/-
+    function adjustVal(id, step) {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        let val = parseFloat(el.value.replace(',', '.')) || 0;
+        val += step;
+
+        // Zaokrąglenie do 1 miejsca po przecinku, aby uniknąć np. 20.1000004
+        val = Math.round(val * 10) / 10;
+
+        el.value = val.toFixed(1);
+        calc(); // Odśwież logikę
+    }
+
+    // Inicjalizacja wykresu (bezpieczna)
+    function initChart() {
+        if (typeof Chart === 'undefined') {
+            document.getElementById('myChart').style.display = 'none';
+            document.getElementById('chartError').style.display = 'block';
+            return;
+        }
+
+        const ctx = document.getElementById('myChart').getContext('2d');
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'Piec', borderColor: '#BB86FC', backgroundColor: 'rgba(187, 134, 252, 0.1)', data: [], borderWidth: 2, pointRadius: 2, tension: 0.4, fill: true },
+                    { label: 'Zasilanie', borderColor: '#03DAC6', backgroundColor: 'rgba(3, 218, 198, 0.1)', data: [], borderWidth: 2, pointRadius: 2, tension: 0.4, fill: true }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { ticks: { color: '#666', font: {size: 10} }, grid: { color: '#222' } },
+                    y: { ticks: { color: '#666', font: {size: 10} }, grid: { color: '#222' } }
+                },
+                plugins: { legend: { labels: { color: '#ccc', boxWidth: 10, font: {size: 11} } } }
+            }
+        });
+    }
+
+    // Główna logika obliczeniowa i wizualizacja
+    function calc() {
+        const getVal = (id) => {
+            let el = document.getElementById(id);
+            if (!el) return 0;
+            // Zamiana przecinka na kropkę dla polskiego formatu
+            let val = el.value.replace(',', '.');
+            return parseFloat(val) || 0;
+        };
+
+        const d = {
+            out: getVal('inOut'), room: getVal('inRoom'),
+            t1: getVal('inT1'), t2: getVal('inT2'), t3: getVal('inT3'), t4: getVal('inT4'),
+            radSurf: getVal('inRadSurf')
+        };
+
+        const formatNum = (n) => n.toFixed(1);
+
+        // Aktualizacja tekstów na schemacie
+        document.getElementById('lblOut').textContent = formatNum(d.out) + "°C";
+        document.getElementById('lblRoom').textContent = formatNum(d.room);
+        document.getElementById('lblT1').textContent = formatNum(d.t1) + "°C";
+        document.getElementById('lblT2').textContent = formatNum(d.t2) + "°C";
+        document.getElementById('lblT3').textContent = formatNum(d.t3) + "°C";
+        document.getElementById('lblT4').textContent = formatNum(d.t4) + "°C";
+        document.getElementById('boilerDisp').textContent = d.t1.toFixed(0) + "°C";
+        document.getElementById('lblRadTemp').textContent = formatNum(d.radSurf) + "°C";
+
+        // Krzywa grzewcza (uproszczona)
+        let baseTarget = 40 + ((20 - d.out) * 0.8);
+        let targetT2 = baseTarget + (21.0 - d.room) * 3;
+        // Limity bezpieczeństwa dla C.O.
+        if(targetT2 > 75) targetT2 = 75;
+        if(targetT2 < 30) targetT2 = 30;
+
+        document.getElementById('tgRad').textContent = "Cel: " + formatNum(targetT2) + "°C";
+        document.getElementById('tgRet').textContent = "~" + (targetT2 - 12).toFixed(0) + "°C";
+
+        // Obliczenia delty i bilansu
+        let delta = d.t2 - d.t3;
+        document.getElementById('resDelta').textContent = formatNum(delta) + "°C";
+        document.getElementById('resBilans').textContent = ((d.t2 > 0) ? (d.t2 / targetT2) * 100 : 0).toFixed(0) + "%";
+        document.getElementById('resPiec').textContent = ((d.t1 / 85) * 100).toFixed(0) + "%";
+
+        // Obliczenie pozycji mieszacza (symulacja otwarcia w %)
+        let ratio = (d.t1 > d.t3) ? (d.t2 - d.t3) / (d.t1 - d.t3) : 1;
+        if(ratio > 1) ratio = 1;
+        if(ratio < 0) ratio = 0;
+        let pct = ratio * 100;
+
+        // --- Logika Pomp ---
+        let txtCO = "---", colorCO = "#fff", svgCO = document.getElementById('svgPumpCO');
+
+        if(d.t1 < 35) {
+             txtCO = "STOP (Zimny kocioł)\nOszczędzanie energii";
+             colorCO = "#888";
+        } else {
+            if (delta < 5) {
+                txtCO = "Bieg I (Min)\nZmniejsz przepływ.\nWoda wraca zbyt gorąca!";
+                colorCO = "#64ffda";
+            } else if (delta >= 5 && delta <= 12) {
+                txtCO = "Bieg II (Auto/Eco)\nOptymalna praca.\nDelta T prawidłowa.";
+                colorCO = "#fff";
+            } else if (delta > 12 && delta < 20) {
+                txtCO = "Bieg III (Max)\nZwiększ przepływ.\nGrzejniki stygną dołem.";
+                colorCO = "#ffd740";
+            } else {
+                txtCO = "UWAGA: Zator/Filtr?\nBardzo słaby obieg!\nSprawdź filtr siatkowy.";
+                colorCO = "#ff8a80";
+            }
+        }
+
+        let cardCO = document.getElementById('cardPumpCO');
+        document.getElementById('txtPumpCO').textContent = txtCO;
+        cardCO.style.borderColor = colorCO;
+        svgCO.setAttribute('fill', '#111');
+
+        let txtK = "---", colorK = "#fff", svgK = document.getElementById('svgPumpK');
+
+        if(d.t4 < 50) {
+            txtK = "Bieg III (MAX)!\nOchrona powrotu aktywna.\nRyzyko korozji kotła!";
+            colorK = "#ff8a80";
+            svgK.setAttribute('fill', '#500');
+        }
+        else if (d.t4 >= 50 && d.t4 < 58) {
+             txtK = "Bieg II (Średni)\nDogrzewanie powrotu.\nStabilizacja pracy.";
+             colorK = "#ffd740";
+             svgK.setAttribute('fill', '#111');
+        }
+        else {
+             txtK = "Bieg I (Min)\nPowrót gorący.\nMinimalny odbiór ciepła.";
+             colorK = "#64ffda";
+             svgK.setAttribute('fill', '#111');
+        }
+
+        let cardK = document.getElementById('cardPumpK');
+        document.getElementById('txtPumpK').textContent = txtK;
+        cardK.style.borderColor = colorK;
+
+        // --- Wizualizacja SVG (Kolory) ---
+        function getColor(temp) {
+            // Mapa ciepła: 20C (Niebieski) -> 85C (Czerwony)
+            let p = (temp - 20) / (85 - 20);
+            if(p < 0) p = 0; if(p > 1) p = 1;
+            let h = 200 - (p * 200);
+            return `hsl(${h}, 90%, 50%)`;
+        }
+        document.getElementById('bk1').setAttribute('stop-color', getColor(d.t1));
+        document.getElementById('bk2').setAttribute('stop-color', getColor(d.t4));
+        ['pT1_Top','pPreMix','pByp','pTank'].forEach(id => document.getElementById(id).style.stroke = getColor(d.t1));
+        document.getElementById('pT2').style.stroke = getColor(d.t2);
+        document.getElementById('pT3').style.stroke = getColor(d.t3);
+        document.getElementById('pT4').style.stroke = getColor(d.t4);
+        document.getElementById('pMixLine').style.stroke = getColor((d.t2+d.t3)/2);
+        document.getElementById('radSlot1').style.fill = getColor(d.radSurf);
+
+        // Animacja ramienia zaworu
+        document.getElementById('valveArm').setAttribute('transform', `rotate(${(1-ratio)*-90} 25 25)`);
+
+        let vColor = "#fff";
+        if(pct >= 20 && pct <= 80) vColor = "#64ffda";
+        else if(pct < 10 || pct > 90) vColor = "#ff8a80";
+        else vColor = "#ffd740";
+
+        let lblV = document.getElementById('lblValve');
+        lblV.textContent = pct.toFixed(0) + "%";
+        lblV.style.fill = vColor;
+
+        // --- Diagnostyka Tekstowa ---
+        let html = "";
+        const diag = (t, d, tp, i) => `<div class="diag-item diag-${tp}"><div style="font-size:20px;margin-right:8px;">${i}</div><div class="diag-content"><strong>${t}</strong><span>${d}</span></div></div>`;
+
+        if (d.t1 > 90) html += diag("KOCIOŁ SIĘ GOTUJE!", "Natychmiast wygaś palenisko! Otwórz wszystkie zawory grzejnikowe na max.", "crit", "🔥");
+        else if (d.t1 < 45) html += diag("Zimny kocioł", "Piec wygaszony lub w trakcie rozpalania. System w trybie czuwania.", "warn", "❄️");
+
+        if (d.t4 < 50) html += diag("Krytyczna temp. powrotu", `T4 wynosi ${formatNum(d.t4)}°C (Wymagane >50°C). Przymknij zawór mieszający (3D/4D) aby szybciej wygrzać kocioł.`, "crit", "🛑");
+        else html += diag("Powrót w normie", "Temperatura powrotu bezpieczna dla kotła.", "ok", "🛡️ ");
+
+        let diff = d.t2 - targetT2;
+
+        if (Math.abs(diff) <= 2) {
+            html += diag("Idealny Balans", "Temperatura zasilania zgodna z krzywą grzewczą.", "ok", "✅");
+        } else if (diff < -2) {
+            if (pct >= 98) {
+                 html += diag("Brak mocy / Zbyt zimny piec", `Zawór otwarty na 100%, a w domu zimno. Podnieś temperaturę na kotle o ${Math.abs(diff).toFixed(1)}°C.`, "warn", "📉");
+            } else {
+                 html += diag("Niedogrzanie", `Otwórz bardziej zawór mieszający (3D). Brakuje ${formatNum(Math.abs(diff))}°C na grzejnikach.`, "warn", "🔧");
+            }
+        } else {
+            if (pct <= 2) {
+                 html += diag("Nieszczelny zawór / Bypass", `Zawór zamknięty (0%), a temperatura rośnie. Sprawdź szczelność zaworu 3D lub grawitację.`, "warn", "⚠️");
+            } else {
+                 html += diag("Przegrzanie", `Przymknij zawór mieszający. Marnujesz energię (+${formatNum(diff)}°C).`, "info", "💰");
+            }
+        }
+
+        if(delta > 20) {
+            html += diag("Zator hydrauliczny?", "Delta T > 20°C. Prawdopodobnie zapchany filtr siatkowy przed pompą lub zapowietrzenie układu.", "crit", "🌪️");
+        }
+
+        document.getElementById('diagnosisList').innerHTML = html;
+    }
+
+    // Dodawanie wpisu do tabeli i wykresu
+    function addLog() {
+        calc();
+        const d = new Date();
+        const dateStr = d.toLocaleDateString('pl-PL') + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+
+        const val = (id) => document.getElementById(id).value;
+        const num = (id) => parseFloat(document.getElementById(id).value.replace(',', '.'));
+
+        const table = document.getElementById('logTable').getElementsByTagName('tbody')[0];
+        const newRow = table.insertRow(0);
+        newRow.innerHTML = `<td>${dateStr}</td><td>${val('inOut')}</td><td>${val('inRadSurf')}</td><td>${val('inT1')}</td><td>${document.getElementById('resBilans').innerText}</td>`;
+
+        if(chart) {
+            if(chart.data.labels.length > 20) {
+                chart.data.labels.shift();
+                chart.data.datasets.forEach(d => d.data.shift());
+            }
+            const timeOnly = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            chart.data.labels.push(timeOnly);
+            chart.data.datasets[0].data.push(num('inT1'));
+            chart.data.datasets[1].data.push(num('inT2'));
+            chart.update();
+        }
+    }
+
+    function clearLog() {
+        document.getElementById('logTable').getElementsByTagName('tbody')[0].innerHTML = "";
+        if(chart) {
+            chart.data.labels = [];
+            chart.data.datasets.forEach(d => d.data = []);
+            chart.update();
+        }
+    }
+
+    function saveCSV() {
+        let csv = "Data Czas;Zew;Grzejnik;Piec;Bilans\n";
+        document.querySelectorAll("#logTable tr").forEach(r => {
+            let rd = [];
+            r.querySelectorAll("td, th").forEach(c => rd.push(c.innerText));
+            if(rd.length) csv += rd.join(";") + "\n";
+        });
+        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = "log_co.csv";
+        a.click();
+    }
+
+    // Zegar
+    function updateClock() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const str = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        const clockEl = document.getElementById('clock');
+        if (clockEl) clockEl.textContent = str;
+    }
+
+    // Inicjalizacja przy starcie
+    window.onload = function() {
+        initChart();
+        calc();
+        updateClock();
+        setInterval(updateClock, 1000);
+    };
+</script>
+</body>
+</html>
